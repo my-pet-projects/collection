@@ -135,8 +135,20 @@ func (s *StepStart) GetStepRetrievalResult() *RetrievalResultStep {
 	return s.GetStep().RetrievalResultStep
 }
 
+func (s *StepStart) GetStepSystemInput() *SystemInputStep {
+	return s.GetStep().SystemInputStep
+}
+
 func (s *StepStart) GetStepThought() *ThoughtStep {
 	return s.GetStep().ThoughtStep
+}
+
+func (s *StepStart) GetStepToolSearchCall() *ToolSearchCallStep {
+	return s.GetStep().ToolSearchCallStep
+}
+
+func (s *StepStart) GetStepToolSearchResult() *ToolSearchResultStep {
+	return s.GetStep().ToolSearchResultStep
 }
 
 func (s *StepStart) GetStepURLContextCall() *URLContextCallStep {
