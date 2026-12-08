@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"gorm.io/gorm"
@@ -126,7 +127,11 @@ func (s BeerMediaStore) DeleteBeerMedia(ctx context.Context, item model.BeerMedi
 		mediaItemDeleted = true
 		return nil
 	})
-	return mediaItemDeleted, err
+	if err != nil {
+		return mediaItemDeleted, fmt.Errorf("delete beer media: %w", err)
+	}
+
+	return mediaItemDeleted, nil
 }
 
 // FetchCapMediaWithoutHash returns all crown cap BeerMedia records where the perceptual hash is empty.
