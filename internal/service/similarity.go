@@ -124,7 +124,7 @@ func (s SimilarityService) BackfillHashes(ctx context.Context) (int, error) {
 
 	processed := 0
 	failed := 0
-	for idx, cap := range caps {
+	for idx, capItem := range caps {
 		select {
 		case <-ctx.Done():
 			s.logger.Info("Backfill interrupted",
@@ -140,29 +140,29 @@ func (s SimilarityService) BackfillHashes(ctx context.Context) (int, error) {
 			slog.Int("remaining", remaining),
 			slog.Int("processed", processed),
 			slog.Int("failed", failed),
-			slog.Int("mediaID", cap.MediaID),
-			slog.String("file", cap.Media.ExternalFilename),
+			slog.Int("mediaID", capItem.MediaID),
+			slog.String("file", capItem.Media.ExternalFilename),
 		)
 
-		imgBytes, dlErr := s.s3Storage.Download(ctx, cap.Media.ExternalFilename)
+		imgBytes, dlErr := s.s3Storage.Download(ctx, capItem.Media.ExternalFilename)
 		if dlErr != nil {
 			failed++
-			s.logger.Error("Failed to download image", slog.Any("error", dlErr), slog.Int("mediaID", cap.MediaID))
+			s.logger.Error("Failed to download image", slog.Any("error", dlErr), slog.Int("mediaID", capItem.MediaID))
 			continue
 		}
 
 		img, hashErr := s.hasher.GetImageHash(imgBytes)
 		if hashErr != nil {
 			failed++
-			s.logger.Error("Failed to hash image", slog.Any("error", hashErr), slog.Int("mediaID", cap.MediaID))
+			s.logger.Error("Failed to hash image", slog.Any("error", hashErr), slog.Int("mediaID", capItem.MediaID))
 			continue
 		}
 
 		encoded := img.Encode()
-		updErr := s.beerMediaStore.UpdateMediaItemHash(ctx, cap.MediaID, encoded)
+		updErr := s.beerMediaStore.UpdateMediaItemHash(ctx, capItem.MediaID, encoded)
 		if updErr != nil {
 			failed++
-			s.logger.Error("Failed to store hash", slog.Any("error", updErr), slog.Int("mediaID", cap.MediaID))
+			s.logger.Error("Failed to store hash", slog.Any("error", updErr), slog.Int("mediaID", capItem.MediaID))
 			continue
 		}
 
@@ -193,8 +193,8 @@ func (s SimilarityService) buildCandidates(queryHash *img.ImageHash, caps []mode
 	const colorMismatchThreshold = 0.70 // exclude if >70% of colors mismatch in either direction
 
 	candidates := make([]candidate, 0, len(caps))
-	for _, cap := range caps {
-		storedHash, ok := img.DecodeImageHash(cap.Media.PerceptualHash)
+	for _, capItem := range caps {
+		storedHash, ok := img.DecodeImageHash(capItem.Media.PerceptualHash)
 		if !ok {
 			continue
 		}
@@ -210,7 +210,7 @@ func (s SimilarityService) buildCandidates(queryHash *img.ImageHash, caps []mode
 		}
 
 		candidates = append(candidates, candidate{
-			cap:    cap,
+			cap:    capItem,
 			hash:   storedHash,
 			colorS: colorSim,
 		})
