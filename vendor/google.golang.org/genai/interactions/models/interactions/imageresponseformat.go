@@ -17,9 +17,6 @@
 package interactions
 
 import (
-	"encoding/json"
-	"fmt"
-
 	"google.golang.org/genai/interactions/internal/utils"
 )
 
@@ -58,6 +55,30 @@ func (e *ImageResponseFormatAspectRatio) IsExact() bool {
 	return false
 }
 
+// ImageBackground - Background transparency mode for the image output.
+type ImageBackground string
+
+const (
+	ImageBackgroundAuto        ImageBackground = "auto"
+	ImageBackgroundTransparent ImageBackground = "transparent"
+	ImageBackgroundOpaque      ImageBackground = "opaque"
+)
+
+func (e ImageBackground) ToPointer() *ImageBackground {
+	return &e
+}
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageBackground) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "auto", "transparent", "opaque":
+			return true
+		}
+	}
+	return false
+}
+
 // ImageResponseFormatDelivery - The delivery mode for the image output.
 type ImageResponseFormatDelivery string
 
@@ -89,6 +110,7 @@ const (
 	ImageResponseFormatImageSizeOneK                 ImageResponseFormatImageSize = "1K"
 	ImageResponseFormatImageSizeTwoK                 ImageResponseFormatImageSize = "2K"
 	ImageResponseFormatImageSizeFourK                ImageResponseFormatImageSize = "4K"
+	ImageResponseFormatImageSizeEightK               ImageResponseFormatImageSize = "8K"
 )
 
 func (e ImageResponseFormatImageSize) ToPointer() *ImageResponseFormatImageSize {
@@ -99,7 +121,7 @@ func (e ImageResponseFormatImageSize) ToPointer() *ImageResponseFormatImageSize 
 func (e *ImageResponseFormatImageSize) IsExact() bool {
 	if e != nil {
 		switch *e {
-		case "512", "1K", "2K", "4K":
+		case "512", "1K", "2K", "4K", "8K":
 			return true
 		}
 	}
@@ -111,31 +133,35 @@ type ImageResponseFormatMimeType string
 
 const (
 	ImageResponseFormatMimeTypeImageJpeg ImageResponseFormatMimeType = "image/jpeg"
+	ImageResponseFormatMimeTypeImagePng  ImageResponseFormatMimeType = "image/png"
 )
 
 func (e ImageResponseFormatMimeType) ToPointer() *ImageResponseFormatMimeType {
 	return &e
 }
-func (e *ImageResponseFormatMimeType) UnmarshalJSON(data []byte) error {
-	var v string
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
+
+// IsExact returns true if the value matches a known enum value, false otherwise.
+func (e *ImageResponseFormatMimeType) IsExact() bool {
+	if e != nil {
+		switch *e {
+		case "image/jpeg", "image/png":
+			return true
+		}
 	}
-	switch v {
-	case "image/jpeg":
-		*e = ImageResponseFormatMimeType(v)
-		return nil
-	default:
-		return fmt.Errorf("invalid value for ImageResponseFormatMimeType: %v", v)
-	}
+	return false
 }
 
 // ImageResponseFormat - Configuration for image output format.
 type ImageResponseFormat struct {
 	// The aspect ratio for the image output.
 	AspectRatio *ImageResponseFormatAspectRatio `json:"aspect_ratio,omitzero"`
+	// Background transparency mode for the image output.
+	Background *ImageBackground `json:"background,omitzero"`
 	// The delivery mode for the image output.
 	Delivery *ImageResponseFormatDelivery `json:"delivery,omitzero"`
+	// The Cloud Storage URI to write the image output to. Required for Vertex if
+	// delivery mode is URI.
+	GcsURI *string `json:"gcs_uri,omitzero"`
 	// The size of the image output.
 	ImageSize *ImageResponseFormatImageSize `json:"image_size,omitzero"`
 	// The MIME type of the image output.
@@ -162,11 +188,25 @@ func (i *ImageResponseFormat) GetAspectRatio() *ImageResponseFormatAspectRatio {
 	return i.AspectRatio
 }
 
+func (i *ImageResponseFormat) GetBackground() *ImageBackground {
+	if i == nil {
+		return nil
+	}
+	return i.Background
+}
+
 func (i *ImageResponseFormat) GetDelivery() *ImageResponseFormatDelivery {
 	if i == nil {
 		return nil
 	}
 	return i.Delivery
+}
+
+func (i *ImageResponseFormat) GetGcsURI() *string {
+	if i == nil {
+		return nil
+	}
+	return i.GcsURI
 }
 
 func (i *ImageResponseFormat) GetImageSize() *ImageResponseFormatImageSize {
