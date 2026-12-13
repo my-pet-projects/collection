@@ -53,17 +53,19 @@ const (
 	SpreadsheetMetadataContentLayerVisual SpreadsheetMetadataContentLayer = "VISUAL"
 )
 
-// How the model processes this part's media for understanding. Only meaningful for
-// video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore
-// this field.
+// The strategy used by the model to process this part's media. This field is only meaningful
+// for video parts (`inline_data` or `file_data` with a video MIME type). Non-video
+// parts ignore this field.
 type MediaProcessing string
 
 const (
-	// Defaults to model-specific processing.
+	// Default value. The model uses its specific default processing strategy.
 	MediaProcessingUnspecified MediaProcessing = "MEDIA_PROCESSING_UNSPECIFIED"
-	// Fixed-rate frame extraction. All frames placed in context.
+	// Fixed-rate frame extraction. The model extracts frames at a fixed rate and places
+	// all of them into the context.
 	MediaProcessingStatic MediaProcessing = "STATIC"
-	// Model-driven dynamic navigation. Recommended for most use cases.
+	// Model-driven dynamic navigation. The model dynamically navigates the media. This
+	// is recommended for most use cases.
 	MediaProcessingAgentic MediaProcessing = "AGENTIC"
 )
 
@@ -1089,6 +1091,19 @@ const (
 	ImageTaskSvgLayering ImageTask = "SVG_LAYERING"
 )
 
+// Request-level prefix caching mode.
+// Omitting `cache_control` applies the project or platform default. This enum is
+// not supported in Gemini platform.
+type RequestCacheControlMode string
+
+const (
+	// Unspecified caching mode. Set `mode` explicitly when `cache_control` is provided
+	// on the request.
+	RequestCacheControlModeUnspecified RequestCacheControlMode = "MODE_UNSPECIFIED"
+	// Disables all cache writes for this request while still allowing cached-read lookups.
+	RequestCacheControlModeOff RequestCacheControlMode = "OFF"
+)
+
 // Enum representing the Gemini platform embedding API to use.
 type EmbeddingAPIType string
 
@@ -1739,9 +1754,9 @@ type FunctionResponsePart struct {
 	InlineData *FunctionResponseBlob `json:"inlineData,omitempty"`
 	// URI based data.
 	FileData *FunctionResponseFileData `json:"fileData,omitempty"`
-	// Optional. Processes this part's media for understanding. Only meaningful for video
-	// parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this
-	// field.
+	// Optional. The strategy used by the model to process this part's media. This field
+	// is only meaningful for video parts (`inline_data` or `file_data` with a video MIME
+	// type). Non-video parts ignore this field.
 	MediaProcessing MediaProcessing `json:"mediaProcessing,omitempty"`
 	// Optional. Media resolution for the input media.
 	MediaResolution *PartMediaResolution `json:"mediaResolution,omitempty"`
@@ -1983,9 +1998,9 @@ type Part struct {
 	PartMetadata map[string]any `json:"partMetadata,omitempty"`
 	// Optional. Output only. The transcription of the audio part.
 	AudioTranscription *Transcription `json:"audioTranscription,omitempty"`
-	// Optional. How the model processes this part's media for understanding. Only meaningful
-	// for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore
-	// this field.
+	// Optional. The strategy used by the model to process this part's media. This field
+	// is only meaningful for video parts (`inline_data` or `file_data` with a video MIME
+	// type). Non-video parts ignore this field.
 	MediaProcessing MediaProcessing `json:"mediaProcessing,omitempty"`
 	// Optional. Extra metadata associated with the part for speech synthesis, such
 	// as speaker and style. Only valid when `Part.data` is set to `text`.
@@ -3167,6 +3182,14 @@ type GenerationOutputConfig struct {
 	OutputURIPrefix string `json:"outputUriPrefix,omitempty"`
 }
 
+// Request-level prefix caching controls.
+// This data type is not supported in Gemini platform.
+type RequestCacheControl struct {
+	// Optional. Required. Request-level prefix caching mode. Omitting `cache_control` applies
+	// the project or platform default.
+	Mode RequestCacheControlMode `json:"mode,omitempty"`
+}
+
 // The configuration for automated routing. When automated routing is specified, the
 // routing will be determined by the pretrained routing model and customer provided
 // model routing preference. This data type is not supported in Gemini API.
@@ -3455,6 +3478,10 @@ type GenerateContentConfig struct {
 	// takes precedence over the project-level logging config. This field is not
 	// supported in Gemini platform.
 	Store *bool `json:"store,omitempty"`
+	// Optional. Request-level prefix caching controls. When omitted, the project or
+	// platform default applies. Cannot be combined with `cached_content` unless
+	// `mode` is `OFF`. This field is not supported in Gemini platform.
+	CacheControl *RequestCacheControl `json:"cacheControl,omitempty"`
 }
 
 func (c GenerateContentConfig) ToGenerationConfig(backend Backend) (*GenerationConfig, error) {
@@ -8777,10 +8804,10 @@ type AutomaticActivityDetection struct {
 	StartOfSpeechSensitivity StartSensitivity `json:"startOfSpeechSensitivity,omitempty"`
 	// Optional. Determines how likely detected speech is ended.
 	EndOfSpeechSensitivity EndSensitivity `json:"endOfSpeechSensitivity,omitempty"`
-	// Optional. The required duration of detected speech before start-of-speech is committed.
-	// The lower this value the more sensitive the start-of-speech detection is and the
-	// shorter speech can be recognized. However, this also increases the probability of
-	// false positives.
+	// Optional. The duration of audio in milliseconds to include before speech is detected.
+	// This look-back ensures the model captures the full onset of speech, including the
+	// first syllable, which may start before voice activity detection triggers. A smaller
+	// value may cause the beginning of words to be clipped.
 	PrefixPaddingMs *int32 `json:"prefixPaddingMs,omitempty"`
 	// Optional. The required duration of detected non-speech (e.g. silence) before end-of-speech
 	// is committed. The larger this value, the longer speech gaps can be without interrupting
