@@ -222,9 +222,6 @@ func InternalTLiveSpeechConfig(speechConfig any) (any, error) {
 func tLiveSpeechConfig(speechConfig any) (any, error) {
 	switch config := speechConfig.(type) {
 	case map[string]any:
-		if _, ok := config["multiSpeakerVoiceConfig"]; ok {
-			return nil, fmt.Errorf("multiSpeakerVoiceConfig is not supported in the live API")
-		}
 		return config, nil
 	case nil:
 		return nil, nil
@@ -350,6 +347,15 @@ func tFileName(name any) (string, error) {
 				name = match[0]
 			} else if strings.HasPrefix(name, "files/") {
 				name = strings.TrimPrefix(name, "files/")
+			}
+			if name == "" {
+				return "", fmt.Errorf("invalid file name: %q", name)
+			}
+			if err := validateURLPathParameter("file", name); err != nil {
+				return "", err
+			}
+			if strings.ContainsAny(name, "/%:") {
+				return "", fmt.Errorf("invalid file name: %q", name)
 			}
 			return name, nil
 		}
